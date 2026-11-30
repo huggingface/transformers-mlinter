@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""TRF034: Layer classes held in an nn.ModuleList must subclass GradientCheckpointingLayer."""
+"""TRF034: Layer classes held in an nn.ModuleList must subclass GradientCheckpointingLayer or ActivationCheckpointingLayer."""
 
 import ast
 from pathlib import Path
@@ -48,7 +48,10 @@ TOKEN_MIXING_HINTS = ("attention", "attn", "modulation", "mixer", "mamba", "ssm"
 # corrupted statistics. Never report one.
 RUNNING_STATS_HINTS = ("batchnorm", "instancenorm")
 
-_SUPPORT_FLAG = "supports_gradient_checkpointing"
+# New and old names (huggingface/transformers#49249); the old ones stay as aliases until v6, so model files use
+# either.
+_CHECKPOINTING_LAYERS = {"ActivationCheckpointingLayer", "GradientCheckpointingLayer"}
+_SUPPORT_FLAGS = {"supports_activation_checkpointing", "supports_gradient_checkpointing"}
 
 
 def _imported_classes(tree: ast.Module, file_path: Path) -> dict[str, tuple[Path, str]]:
@@ -82,7 +85,7 @@ def _subclasses_gradient_checkpointing_layer(
     seen: set[tuple[Path, str]] | None = None,
     hops: int = 0,
 ) -> bool | None:
-    """Return True if the chain reaches GradientCheckpointingLayer, False if fully resolved, None if not."""
+    """Return True if the chain reaches a checkpointing layer, False if fully resolved, None if not."""
     if seen is None:
         seen = set()
     key = (file_path, name)
@@ -98,7 +101,7 @@ def _subclasses_gradient_checkpointing_layer(
     found_unknown = False
     for base in class_to_bases[name]:
         simple = base.split(".")[-1]
-        if simple == "GradientCheckpointingLayer":
+        if simple in _CHECKPOINTING_LAYERS:
             return True
         if base.startswith(("nn.", "torch.nn.")) or simple in {"Module", "object"}:
             continue
@@ -149,7 +152,7 @@ def _declares_checkpointing_support(tree: ast.Module) -> bool | None:
                 targets = [item.target]
             else:
                 continue
-            if not any(isinstance(t, ast.Name) and t.id == _SUPPORT_FLAG for t in targets):
+            if not any(isinstance(t, ast.Name) and t.id in _SUPPORT_FLAGS for t in targets):
                 continue
             if isinstance(item.value, ast.Constant):
                 if item.value.value:
@@ -308,7 +311,8 @@ def check(tree: ast.Module, file_path: Path, source_lines: list[str]) -> list[Vi
                     line_number=node.lineno,
                     message=(
                         f"{RULE_ID}: `{layer_name}` is stacked in an `nn.ModuleList` but does not subclass "
-                        "`GradientCheckpointingLayer`, so gradient checkpointing silently skips it."
+                        "`ActivationCheckpointingLayer` (or its alias `GradientCheckpointingLayer`), so "
+                        "activation checkpointing silently skips it."
                     ),
                 )
             )

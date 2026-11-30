@@ -135,9 +135,9 @@ class FooDecoder(FooModel):
         self.assertEqual(self._trf026(indirect, file_name="modular_foo.py"), [])
 
     def test_trf026_still_flags_plain_module_bases_in_modular(self):
-        # GradientCheckpointingLayer and anything under `torch.nn` are known not to be models, so an
-        # unresolvable-base exemption must not swallow these.
-        for base in ("nn.Module", "torch.nn.Module", "GradientCheckpointingLayer"):
+        # ActivationCheckpointingLayer, GradientCheckpointingLayer and anything under `torch.nn` are known
+        # not to be models, so an unresolvable-base exemption must not swallow these.
+        for base in ("nn.Module", "torch.nn.Module", "ActivationCheckpointingLayer", "GradientCheckpointingLayer"):
             source = f"""
 class FooAtomTransformer({base}):
     def __init__(self, config):

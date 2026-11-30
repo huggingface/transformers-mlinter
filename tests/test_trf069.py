@@ -43,14 +43,14 @@ LEGACY_LLAVA = """
         image_hidden_states: torch.FloatTensor | None = None
 
     class AcmeModel(AcmePreTrainedModel):
-        def forward(self, input_ids=None, pixel_values=None, past_key_values=None, **kwargs):
+        def forward(self, input_ids=None, pixel_values=None, cache=None, **kwargs):
             return AcmeModelOutputWithPast(
                 last_hidden_state=outputs.last_hidden_state,
                 image_hidden_states=image_features,
             )
 
     class AcmeForConditionalGeneration(AcmePreTrainedModel):
-        def forward(self, input_ids=None, pixel_values=None, past_key_values=None, labels=None, **kwargs):
+        def forward(self, input_ids=None, pixel_values=None, cache=None, labels=None, **kwargs):
             outputs = self.model(input_ids=input_ids, pixel_values=pixel_values)
             return AcmeCausalLMOutputWithPast(
                 loss=loss,
@@ -77,24 +77,24 @@ def test_legacy_llava_shape_is_fully_flagged():
 CURRENT_LLAVA = """
     class AcmeModel(AcmePreTrainedModel):
         def forward(
-            self, input_ids=None, pixel_values=None, past_key_values=None, mm_encoder_outputs=None, **kwargs
+            self, input_ids=None, pixel_values=None, cache=None, mm_encoder_outputs=None, **kwargs
         ):
             image_features = None
             return MultimodalBaseModelOutputWithPast(
                 last_hidden_state=outputs.last_hidden_state,
-                past_key_values=outputs.past_key_values,
+                cache=outputs.cache,
                 hidden_states=outputs.hidden_states,
                 attentions=outputs.attentions,
                 image_outputs=mm_encoder_outputs.get("image"),
             )
 
     class AcmeForConditionalGeneration(AcmePreTrainedModel):
-        def forward(self, input_ids=None, pixel_values=None, past_key_values=None, labels=None, **kwargs):
+        def forward(self, input_ids=None, pixel_values=None, cache=None, labels=None, **kwargs):
             outputs = self.model(input_ids=input_ids, pixel_values=pixel_values)
             return MultimodalCausalLMOutputWithPast(
                 loss=loss,
                 logits=logits,
-                past_key_values=outputs.past_key_values,
+                cache=outputs.cache,
                 image_outputs=outputs.image_outputs,
             )
     """
@@ -107,11 +107,11 @@ def test_current_llava_shape_is_clean():
 def test_moe_variants_are_accepted():
     source = """
         class AcmeModel(AcmePreTrainedModel):
-            def forward(self, input_ids=None, pixel_values=None, past_key_values=None):
+            def forward(self, input_ids=None, pixel_values=None, cache=None):
                 return MultimodalMoeModelOutputWithPast(last_hidden_state=x, image_outputs=y)
 
         class AcmeForConditionalGeneration(AcmePreTrainedModel):
-            def forward(self, input_ids=None, pixel_values=None, past_key_values=None, labels=None):
+            def forward(self, input_ids=None, pixel_values=None, cache=None, labels=None):
                 return MultimodalMoeCausalLMOutputWithPast(logits=x, image_outputs=y)
     """
     assert _run(source) == []
@@ -123,7 +123,7 @@ def test_moe_variants_are_accepted():
 def test_head_returning_generic_causal_lm_output_is_flagged():
     source = """
         class AcmeForConditionalGeneration(AcmePreTrainedModel):
-            def forward(self, input_ids=None, pixel_values=None, past_key_values=None, labels=None):
+            def forward(self, input_ids=None, pixel_values=None, cache=None, labels=None):
                 return CausalLMOutputWithPast(logits=logits)
     """
     (message,) = _run(source)
@@ -134,7 +134,7 @@ def test_head_returning_generic_causal_lm_output_is_flagged():
 def test_head_returning_base_output_is_flagged():
     source = """
         class AcmeForConditionalGeneration(AcmePreTrainedModel):
-            def forward(self, input_ids=None, pixel_values=None, past_key_values=None, logits_to_keep=0):
+            def forward(self, input_ids=None, pixel_values=None, cache=None, logits_to_keep=0):
                 return MultimodalBaseModelOutputWithPast(last_hidden_state=x)
     """
     (message,) = _run(source)
@@ -144,7 +144,7 @@ def test_head_returning_base_output_is_flagged():
 def test_base_model_returning_causal_lm_output_is_flagged():
     source = """
         class AcmeModel(AcmePreTrainedModel):
-            def forward(self, input_ids=None, pixel_values=None, past_key_values=None):
+            def forward(self, input_ids=None, pixel_values=None, cache=None):
                 return MultimodalCausalLMOutputWithPast(logits=x)
     """
     (message,) = _run(source)
@@ -172,7 +172,7 @@ def test_dual_encoder_without_cache_is_out_of_scope():
 def test_encoder_decoder_is_out_of_scope():
     source = """
         class AcmeForConditionalGeneration(AcmePreTrainedModel):
-            def forward(self, input_ids=None, pixel_values=None, decoder_input_ids=None, past_key_values=None):
+            def forward(self, input_ids=None, pixel_values=None, decoder_input_ids=None, cache=None):
                 return Seq2SeqLMOutput(logits=x)
     """
     assert _run(source) == []
@@ -181,19 +181,21 @@ def test_encoder_decoder_is_out_of_scope():
 def test_text_only_model_is_out_of_scope():
     source = """
         class AcmeForCausalLM(AcmePreTrainedModel):
-            def forward(self, input_ids=None, past_key_values=None, labels=None):
+            def forward(self, input_ids=None, cache=None, labels=None):
                 return CausalLMOutputWithPast(logits=x)
     """
     assert _run(source) == []
 
 
-def test_audio_only_model_is_out_of_scope():
+def test_audio_only_model():
     source = """
         class AcmeForConditionalGeneration(AcmePreTrainedModel):
-            def forward(self, input_ids=None, input_features=None, past_key_values=None, labels=None):
+            def forward(self, input_ids=None, input_features=None, cache=None, labels=None):
                 return CausalLMOutputWithPast(logits=x)
     """
-    assert _run(source) == []
+    assert _run(source) == [
+        "TRF069: AcmeForConditionalGeneration.forward is a multimodal forward but returns CausalLMOutputWithPast. Return MultimodalCausalLMOutputWithPast and put the encoder outputs in `image_outputs` / `video_outputs` / `audio_outputs`."
+    ]
 
 
 # --- return-statement handling -------------------------------------------------------------------------------
@@ -202,7 +204,7 @@ def test_audio_only_model_is_out_of_scope():
 def test_only_the_forwards_own_returns_count():
     source = """
         class AcmeModel(AcmePreTrainedModel):
-            def forward(self, input_ids=None, pixel_values=None, past_key_values=None):
+            def forward(self, input_ids=None, pixel_values=None, cache=None):
                 def helper():
                     return BaseModelOutputWithPast(last_hidden_state=x)
 
@@ -214,7 +216,7 @@ def test_only_the_forwards_own_returns_count():
 def test_non_constructor_returns_are_ignored():
     source = """
         class AcmeModel(AcmePreTrainedModel):
-            def forward(self, input_ids=None, pixel_values=None, past_key_values=None):
+            def forward(self, input_ids=None, pixel_values=None, cache=None):
                 if not return_dict:
                     return (x, y)
                 if passthrough:
@@ -227,7 +229,7 @@ def test_non_constructor_returns_are_ignored():
 def test_every_branch_is_checked():
     source = """
         class AcmeModel(AcmePreTrainedModel):
-            def forward(self, input_ids=None, pixel_values=None, past_key_values=None):
+            def forward(self, input_ids=None, pixel_values=None, cache=None):
                 if cond:
                     return BaseModelOutputWithPast(last_hidden_state=x)
                 return AcmeOutput(last_hidden_state=x)
@@ -274,7 +276,7 @@ def test_non_modeling_files_are_ignored():
 def test_modular_override_returning_per_model_output_is_flagged():
     source = """
         class AcmeModel(LlavaModel):
-            def forward(self, input_ids=None, pixel_values=None, past_key_values=None):
+            def forward(self, input_ids=None, pixel_values=None, cache=None):
                 return AcmeModelOutputWithPast(last_hidden_state=x)
     """
     assert _run(source, MODULAR) == []

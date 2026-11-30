@@ -188,7 +188,7 @@ def _check_forward_returns(cls: ast.ClassDef, file_path: Path, classes: dict[str
                         message=(
                             f"{RULE_ID}: {cls.name}.forward is a multimodal forward but returns "
                             f"{callee}. Return {expected} and put the encoder outputs in `image_outputs` / "
-                            f"`video_outputs`."
+                            f"`video_outputs` / `audio_outputs`."
                         ),
                     )
                 )

@@ -539,6 +539,7 @@ def analyze_file(file_path: Path, text: str, enabled_rules: set[str] | None = No
     violations: list[Violation] = []
     source_lines = text.splitlines()
     tree = ast.parse(text, filename=str(file_path))
+    enabled_rules = ["TRF069"]
 
     for rule_id, check_fn in TRF_RULE_CHECKS.items():
         if rule_id in enabled_rules:

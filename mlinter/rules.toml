@@ -1224,7 +1224,7 @@ diff = '''
 description = "Multimodal models must return MultimodalBaseModelOutputWithPast / MultimodalCausalLMOutputWithPast and use image_outputs, not image_hidden_states."
 default_enabled = true
 # skip seq2seq models (no standard yet and labs don't release them anymore) and old models
-allowlist_models = ["florence2", "git", "udop", "shieldgemma2", "phi4_multimodal", "pi0"]
+allowlist_models = ["florence2", "git", "udop", "shieldgemma2", "phi4_multimodal", "pi0", "pi05", "bridgetower", "csm"]
 
 [rules.TRF069.explanation]
 what_it_does = """

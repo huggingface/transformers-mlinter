@@ -434,3 +434,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - Initial release of `transformers-mlinter`.
+
+### Added
+
+- **TRF069**: early-fusion multimodal models must return the shared `MultimodalBaseModelOutputWithPast` (base model) and `MultimodalCausalLMOutputWithPast` (LM head) from huggingface/transformers#50379, and must use `image_outputs` / `video_outputs` / `audio_outputs` instead of the deprecated `image_hidden_states` / `video_hidden_states` / `audio_hidden_states`.

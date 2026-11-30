@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Improved
+
+- `TRF026` and `TRF034` accept `ActivationCheckpointingLayer`, and `TRF034` reads
+  `supports_activation_checkpointing`: the new names of `GradientCheckpointingLayer` and
+  `supports_gradient_checkpointing` from
+  [huggingface/transformers#49249](https://github.com/huggingface/transformers/pull/49249).
+
 ## [0.1.6] - 2026-11-10
 
 ### Added

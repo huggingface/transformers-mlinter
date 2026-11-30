@@ -32,8 +32,8 @@ RULE_ID = ""  # Set by discovery
 CUTOFF_DATE = ""  # Set by discovery from rules.toml cutoff_date; empty means no exemption
 
 # Bases that are known not to be models. Everything under `torch.nn` is a plain layer, and
-# GradientCheckpointingLayer is the library's own base for decoder layers.
-_PLAIN_BASES = {"GradientCheckpointingLayer"}
+# ActivationCheckpointingLayer (formerly GradientCheckpointingLayer) is the library's own base for decoder layers.
+_PLAIN_BASES = {"ActivationCheckpointingLayer", "GradientCheckpointingLayer"}
 
 
 def _is_plain_base(base_name: str) -> bool:

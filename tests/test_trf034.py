@@ -46,6 +46,29 @@ class FooModel(FooPreTrainedModel):
         self.assertIn("FooDecoderLayer", violations[0].message)
         self.assertIn("GradientCheckpointingLayer", violations[0].message)
 
+    def test_trf034_flags_plain_module_layer_with_supports_activation_checkpointing(self):
+        source = """
+class FooAttention(nn.Module):
+    pass
+
+
+class FooDecoderLayer(nn.Module):
+    def __init__(self, config, layer_idx):
+        super().__init__()
+        self.self_attn = FooAttention(config)
+
+
+class FooModel(FooPreTrainedModel):
+    supports_activation_checkpointing = True
+
+    def __init__(self, config):
+        super().__init__(config)
+        self.layers = nn.ModuleList([FooDecoderLayer(config, i) for i in range(config.num_hidden_layers)])
+"""
+        violations = self._run(mlinter.TRF034, source)
+        self.assertEqual(len(violations), 1)
+        self.assertIn("FooDecoderLayer", violations[0].message)
+
     def test_trf034_accepts_gradient_checkpointing_layer(self):
         source = """
 class FooAttention(nn.Module):
@@ -66,6 +89,45 @@ class FooModel(FooPreTrainedModel):
         self.layers = nn.ModuleList([FooDecoderLayer(config, i) for i in range(config.num_hidden_layers)])
 """
         self.assertEqual(self._run(mlinter.TRF034, source), [])
+
+    def test_trf034_accepts_activation_checkpointing_layer(self):
+        # Model files import the base from `modeling_layers.py`, where it is a plain `nn.Module`
+        # subclass, so following the import has to stop at the name itself.
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            transformers_root = Path(tmp_dir) / "src" / "transformers"
+            foo_dir = transformers_root / "models" / "foo"
+            foo_dir.mkdir(parents=True)
+            (transformers_root / "modeling_layers.py").write_text(
+                """
+class ActivationCheckpointingLayer(nn.Module):
+    pass
+""",
+                encoding="utf-8",
+            )
+            source = """
+from ...modeling_layers import ActivationCheckpointingLayer
+
+
+class FooAttention(nn.Module):
+    pass
+
+
+class FooDecoderLayer(ActivationCheckpointingLayer):
+    def __init__(self, config, layer_idx):
+        super().__init__()
+        self.self_attn = FooAttention(config)
+
+
+class FooModel(FooPreTrainedModel):
+    supports_activation_checkpointing = True
+
+    def __init__(self, config):
+        super().__init__(config)
+        self.layers = nn.ModuleList([FooDecoderLayer(config, i) for i in range(config.num_hidden_layers)])
+"""
+            violations = mlinter.analyze_file(foo_dir / "modeling_foo.py", source, enabled_rules={mlinter.TRF034})
+
+        self.assertEqual([violation for violation in violations if violation.rule_id == mlinter.TRF034], [])
 
     def test_trf034_follows_local_inheritance(self):
         source = """

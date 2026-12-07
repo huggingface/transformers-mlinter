@@ -22,9 +22,10 @@ from ._helpers import Violation, _has_rule_suppression, call_leaf_name
 
 RULE_ID = ""  # Set by discovery
 
-# Both produce a tensor whose shape depends on the tensor's values (an unbacked symint), which dynamo
-# cannot specialize, so under torch.export / fullgraph the graph breaks.
-DATA_DEPENDENT_OPS = ("nonzero", "masked_select")
+# Each produces a tensor whose shape depends on the tensor's values (an unbacked symint), which dynamo
+# cannot specialize, so by default the graph breaks (and even with capture_dynamic_output_shape_ops it can
+# force specialization downstream).
+DATA_DEPENDENT_OPS = ("nonzero", "masked_select", "unique", "unique_consecutive")
 
 
 FunctionNode = ast.FunctionDef | ast.AsyncFunctionDef

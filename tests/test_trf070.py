@@ -19,7 +19,7 @@ from tests.rule_test_utils import RuleTestCase, mlinter
 class TRF070Test(RuleTestCase):
     # --- TRF070: no data-dependent output-shape ops inside forward ---
 
-    def test_trf069_flags_nonzero_method_in_forward(self):
+    def test_trf070_flags_nonzero_method_in_forward(self):
         source = """
 class FooModel(FooPreTrainedModel):
     def forward(self, hidden_states, expert_mask):
@@ -32,7 +32,7 @@ class FooModel(FooPreTrainedModel):
         self.assertEqual(len(violations), 1)
         self.assertIn(".nonzero()", violations[0].message)
 
-    def test_trf069_flags_torch_nonzero_in_forward(self):
+    def test_trf070_flags_torch_nonzero_in_forward(self):
         source = """
 class FooModel(FooPreTrainedModel):
     def forward(self, hidden_states, mask):
@@ -42,7 +42,7 @@ class FooModel(FooPreTrainedModel):
         violations = self._run(mlinter.TRF070, source)
         self.assertEqual(len(violations), 1)
 
-    def test_trf069_flags_masked_select_in_forward(self):
+    def test_trf070_flags_masked_select_in_forward(self):
         source = """
 class FooModel(FooPreTrainedModel):
     def forward(self, hidden_states, mask):
@@ -53,7 +53,29 @@ class FooModel(FooPreTrainedModel):
         self.assertEqual(len(violations), 1)
         self.assertIn(".masked_select()", violations[0].message)
 
-    def test_trf069_ignores_calls_outside_forward(self):
+    def test_trf070_flags_unique_in_forward(self):
+        source = """
+class FooModel(FooPreTrainedModel):
+    def forward(self, input_ids):
+        ids = input_ids.unique()
+        return ids
+"""
+        violations = self._run(mlinter.TRF070, source)
+        self.assertEqual(len(violations), 1)
+        self.assertIn(".unique()", violations[0].message)
+
+    def test_trf070_flags_unique_consecutive_in_forward(self):
+        source = """
+class FooModel(FooPreTrainedModel):
+    def forward(self, hidden_states, eos_mask):
+        counts = torch.unique_consecutive(eos_mask.sum(1))
+        return counts
+"""
+        violations = self._run(mlinter.TRF070, source)
+        self.assertEqual(len(violations), 1)
+        self.assertIn(".unique_consecutive()", violations[0].message)
+
+    def test_trf070_ignores_calls_outside_forward(self):
         source = """
 class FooModel(FooPreTrainedModel):
     def __init__(self, config):
@@ -65,7 +87,7 @@ class FooModel(FooPreTrainedModel):
 """
         self.assertEqual(self._run(mlinter.TRF070, source), [])
 
-    def test_trf069_respects_suppression(self):
+    def test_trf070_respects_suppression(self):
         source = """
 class FooModel(FooPreTrainedModel):
     def forward(self, hidden_states, expert_mask):
@@ -77,7 +99,7 @@ class FooModel(FooPreTrainedModel):
 """
         self.assertEqual(self._run(mlinter.TRF070, source), [])
 
-    def test_trf069_ignores_non_modeling_file(self):
+    def test_trf070_ignores_non_modeling_file(self):
         source = """
 class FooModel(FooPreTrainedModel):
     def forward(self, hidden_states, mask):

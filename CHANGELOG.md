@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `TRF069`: `_get_num_multimodal_tokens` must read its `**kwargs` through `self._merge_kwargs`.
 - `TRF071`: early-fusion multimodal models must return the shared `MultimodalBaseModelOutputWithPast` / `MultimodalCausalLMOutputWithPast` and use `image_outputs` / `video_outputs` / `audio_outputs` instead of the deprecated `image_hidden_states` / `video_hidden_states` / `audio_hidden_states`.
 
+### Changed
+
+- `TRF056` also flags `.numpy()` inside a `forward`, alongside the existing `.item()` and `.tolist()` checks.
+
 ### Improved
 
 - `TRF026` and `TRF034` accept `ActivationCheckpointingLayer`, and `TRF034` reads

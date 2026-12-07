@@ -965,14 +965,14 @@ diff = '''
 
 
 [rules.TRF056]
-description = "forward() must not materialize tensors with .item() or .tolist()."
+description = "forward() must not materialize tensors with .item(), .tolist() or .numpy()."
 default_enabled = true
 allowlist_models = ["hunyuan_vl", "kimi_k25"]
 cutoff_date = "2026-06-20"
 
 [rules.TRF056.explanation]
-what_it_does = "In modeling_*.py and modular_*.py, flags `.item()` and `.tolist()` calls inside any `forward`. A `.tolist()` feeding the split-size argument of `split(...)` is exempt: torch.split needs Python ints."
-why_bad = "Both calls read a tensor back to the host, which dynamo cannot trace, so the graph breaks."
+what_it_does = "In modeling_*.py and modular_*.py, flags `.item()`, `.tolist()` and `.numpy()` calls inside any `forward`. A `.tolist()` feeding the split-size argument of `split(...)` is exempt: torch.split needs Python ints."
+why_bad = "These calls read a tensor back to the host, which dynamo cannot trace, so the graph breaks."
 diff = '''
 -        for grid, item in zip(grid_thw.tolist(), split_items):
 -            _, height, width = grid

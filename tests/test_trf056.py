@@ -17,7 +17,7 @@ from tests.rule_test_utils import RuleTestCase, mlinter
 
 
 class TRF056Test(RuleTestCase):
-    # --- TRF056: no .item()/.tolist() inside forward ---
+    # --- TRF056: no .item()/.tolist()/.numpy() inside forward ---
 
     def test_trf056_flags_tolist_in_forward(self):
         source = """
@@ -40,6 +40,17 @@ class FooModel(FooPreTrainedModel):
         violations = self._run(mlinter.TRF056, source)
         self.assertEqual(len(violations), 1)
         self.assertIn(".item()", violations[0].message)
+
+    def test_trf056_flags_numpy_in_forward(self):
+        source = """
+class FooModel(FooPreTrainedModel):
+    def forward(self, hidden_states):
+        arr = hidden_states.detach().cpu().numpy()
+        return arr
+"""
+        violations = self._run(mlinter.TRF056, source)
+        self.assertEqual(len(violations), 1)
+        self.assertIn(".numpy()", violations[0].message)
 
     def test_trf056_exempts_split_sizes(self):
         source = """

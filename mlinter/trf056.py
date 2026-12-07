@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""TRF056: `forward` must not materialize tensor values with `.item()` or `.tolist()`."""
+"""TRF056: `forward` must not materialize tensor values with `.item()`, `.tolist()` or `.numpy()`."""
 
 import ast
 from pathlib import Path
@@ -23,8 +23,8 @@ from ._helpers import Violation, _has_rule_suppression, call_leaf_name, is_exemp
 RULE_ID = ""  # Set by discovery
 CUTOFF_DATE = ""  # Set by discovery from rules.toml cutoff_date; empty means no exemption
 
-# Both force a device-to-host sync and turn a tensor into a Python value, which dynamo cannot trace.
-MATERIALIZING_METHODS = ("item", "tolist")
+# All three force a device-to-host sync and read a tensor back to the host, which dynamo cannot trace.
+MATERIALIZING_METHODS = ("item", "tolist", "numpy")
 
 
 FunctionNode = ast.FunctionDef | ast.AsyncFunctionDef

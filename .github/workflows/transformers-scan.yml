@@ -74,6 +74,7 @@ jobs:
             baseline=(--baseline "$RUNNER_TEMP/base-defaults.json")
           elif [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             echo "::warning::The base branch scan failed; reporting without the new-violation gate."
+            baseline=(--gate-unavailable)
           fi
           python ../scripts/scan_transformers.py --output-dir "$GITHUB_WORKSPACE" "${baseline[@]}"
 

@@ -205,6 +205,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         metavar="PATH",
         help="JSON from a --defaults-only run on the base branch; exit 1 on any default-rule violation it lacks.",
     )
+    parser.add_argument(
+        "--gate-unavailable",
+        action="store_true",
+        help="A PR gate was expected but no --baseline is available (the base scan failed); note it in the report.",
+    )
     return parser.parse_args(argv)
 
 
@@ -232,6 +237,12 @@ def main(argv: list[str] | None = None) -> int:
         baseline = json.loads(args.baseline.read_text(encoding="utf-8"))
         new = _new_findings(defaults, baseline)
         report = _render_gate(new, len(defaults), len(baseline)) + "\n" + report
+    elif args.gate_unavailable:
+        report = (
+            "## Gate: unavailable\n\n"
+            "The base branch scan failed, so this PR could not be gated on new default-rule violations. "
+            "Check the base scan step before trusting a green result.\n\n"
+        ) + report
 
     (output_dir / "scan-report.md").write_text(report, encoding="utf-8")
     with (output_dir / "scan-violations.txt").open("w", encoding="utf-8") as f:

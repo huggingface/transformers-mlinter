@@ -103,6 +103,14 @@ class ScanTransformersTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("No new violations", stdout)
 
+    def test_gate_unavailable_notes_the_skip_without_failing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code, stdout = self._main([_violation(DEFAULT_RULE, 3)], "--output-dir", tmp, "--gate-unavailable")
+            report = (Path(tmp) / "scan-report.md").read_text()
+        self.assertEqual(code, 0)
+        self.assertTrue(report.startswith("## Gate: unavailable"))
+        self.assertIn("base branch scan failed", stdout)
+
     def test_a_rule_newly_enabled_by_default_counts_as_new(self):
         # The base did not run the rule by default, so it has no record of its findings.
         with tempfile.TemporaryDirectory() as tmp:

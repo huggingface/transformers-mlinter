@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - `TRF069`: `_get_num_multimodal_tokens` must read its `**kwargs` through `self._merge_kwargs`.
+- `TRF071`: early-fusion multimodal models must return the shared `MultimodalBaseModelOutputWithPast` / `MultimodalCausalLMOutputWithPast` and use `image_outputs` / `video_outputs` / `audio_outputs` instead of the deprecated `image_hidden_states` / `video_hidden_states` / `audio_hidden_states`.
 
 ## [0.1.6] - 2026-11-10
 

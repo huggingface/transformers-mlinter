@@ -49,7 +49,9 @@ _MODALITY_INPUTS = {
     "mm_encoder_outputs",
 }
 _SEQ2SEQ_ARGS = {"decoder_input_ids"}
-# A forward that takes these is the LM-head class (ForConditionalGeneration), not the base model.
+# A forward that takes these is the LM-head class (ForConditionalGeneration), not the base model. An LM head
+# always declares `labels` (loss computation reads it, so it is never swept into **kwargs) or `logits_to_keep`,
+# so a forward exposing neither is treated as the base model.
 _HEAD_ARGS = {"labels", "logits_to_keep"}
 
 _SHARED_PREFIX = "Multimodal"
@@ -215,6 +217,8 @@ def check(tree: ast.Module, file_path: Path, source_lines: list[str]) -> list[Vi
     for node in ast.walk(tree):
         if isinstance(node, ast.ClassDef):
             violations.extend(_check_forward_returns(node, file_path, classes))
+            # One finding per file is enough: a wrong-output-class return already points the author at the
+            # shared classes, so don't pile on deprecated-field violations once anything has been flagged.
             if not violations:
                 violations.extend(_check_deprecated_fields(node, file_path))
     return sorted(violations, key=lambda v: v.line_number)

@@ -240,7 +240,9 @@ def test_every_branch_is_checked():
 # --- deprecated attribute access -----------------------------------------------------------------------------
 
 
-def test_reading_deprecated_attribute_is_flagged_outside_forward_too():
+def test_reading_deprecated_attribute_is_not_flagged():
+    # The rule only checks output-class field declarations, not attribute reads, so a plain
+    # `outputs.video_hidden_states` access is left alone.
     source = """
         def helper(outputs):
             return outputs.video_hidden_states

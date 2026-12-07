@@ -1273,3 +1273,20 @@ diff = '''
 +            image_outputs=mm_encoder_outputs.get("image"),
          )
 '''
+
+[rules.TRF070]
+description = "forward() must not use data-dependent output-shape ops like .nonzero() or .masked_select()."
+default_enabled = false
+allowlist_models = []
+
+[rules.TRF070.explanation]
+what_it_does = "In modeling_*.py and modular_*.py, flags `.nonzero()` and `.masked_select()` calls inside any `forward`."
+why_bad = "These ops produce a tensor whose shape depends on tensor values (an unbacked symint), which dynamo cannot specialize, so the graph breaks under torch.export. Off by default: the MoE expert-mask `.nonzero()` pattern is still idiomatic and widespread, so this is opt-in for export-critical models."
+diff = '''
+-        selected = torch.greater(expert_mask.sum(dim=(-1, -2)), 0).nonzero()
+-        for idx in selected:
+            ...
++        # Iterate a fixed expert range instead of a data-dependent selection
++        for idx in range(self.num_experts):
+            ...
+'''

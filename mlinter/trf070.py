@@ -52,7 +52,8 @@ def check(tree: ast.Module, file_path: Path, source_lines: list[str]) -> list[Vi
                     line_number=node.lineno,
                     message=(
                         f"{RULE_ID}: `.{method}()` inside `forward` has a data-dependent output shape "
-                        "(an unbacked symint). It breaks the dynamo graph under torch.export. Compute a "
+                        "(an unbacked symint). By default dynamo graph-breaks here; even with "
+                        "`capture_dynamic_output_shape_ops=True` it can force specialization. Compute a "
                         "fixed-shape equivalent or move it out of forward."
                     ),
                 )

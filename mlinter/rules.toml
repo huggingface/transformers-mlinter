@@ -1281,7 +1281,7 @@ allowlist_models = []
 
 [rules.TRF070.explanation]
 what_it_does = "In modeling_*.py and modular_*.py, flags `.nonzero()` and `.masked_select()` calls inside any `forward`."
-why_bad = "These ops produce a tensor whose shape depends on tensor values (an unbacked symint), which dynamo cannot specialize, so the graph breaks under torch.export. Off by default: the MoE expert-mask `.nonzero()` pattern is still idiomatic and widespread, so this is opt-in for export-critical models."
+why_bad = "These ops produce a tensor whose shape depends on tensor values (an unbacked symint). By default dynamo graph-breaks on them; setting `torch._dynamo.config.capture_dynamic_output_shape_ops = True` traces them instead, but the unbacked symint can still force specialization, guards or recompiles downstream, so they are not free. Off by default on both counts: the capture flag makes the break conditional, and the MoE expert-mask `.nonzero()` pattern is still idiomatic and widespread, so this is opt-in for export-critical models."
 diff = '''
 -        selected = torch.greater(expert_mask.sum(dim=(-1, -2)), 0).nonzero()
 -        for idx in selected:

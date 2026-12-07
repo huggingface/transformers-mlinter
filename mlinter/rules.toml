@@ -1289,3 +1289,22 @@ diff = '''
 +        # dense, fixed-shape equivalent: no data-dependent output shape
 +        pooled = (hidden_states * mask.unsqueeze(-1)).sum(dim=(0, 1)) / mask.sum().clamp(min=1)
 '''
+
+[rules.TRF072]
+description = "base_model_prefix must name the attribute that holds the base model."
+default_enabled = true
+allowlist_models = []
+cutoff_date = "2026-12-07"
+
+[rules.TRF072.explanation]
+what_it_does = "In modeling_*.py and modular_*.py, for a head class (`<Model>For...`) that builds exactly one local base-model class (`self.x = <Model>Model(...)`), checks that its resolved `base_model_prefix` names that attribute `x`. `base_model_prefix` is resolved through the class's base chain, so a head overriding it is checked against its own value. Heads that build no local base model, or more than one, are out of scope."
+why_bad = "`PreTrainedModel.base_model` is `getattr(self, base_model_prefix, self)`, and loading a base checkpoint from a head checkpoint strips/adds `base_model_prefix` from every weight key. A prefix that names no real child silently makes `base_model` return `self` and makes weight loading match nothing. Grandfathered by `cutoff_date` because renaming the prefix on an existing model breaks its checkpoints; enforced only for new models."
+diff = '''
+ class AcmeForCausalLM(AcmePreTrainedModel):
+-    base_model_prefix = "transformer"
++    base_model_prefix = "model"
+
+     def __init__(self, config):
+         super().__init__(config)
+         self.model = AcmeModel(config)
+'''

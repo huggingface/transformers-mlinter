@@ -1287,5 +1287,5 @@ diff = '''
 -        tokens = hidden_states.masked_select(mask.unsqueeze(-1)).view(-1, dim)
 -        pooled = tokens.mean(0)
 +        # dense, fixed-shape equivalent: no data-dependent output shape
-+        pooled = (hidden_states * mask.unsqueeze(-1)).sum(0) / mask.sum().clamp(min=1)
++        pooled = (hidden_states * mask.unsqueeze(-1)).sum(dim=(0, 1)) / mask.sum().clamp(min=1)
 '''

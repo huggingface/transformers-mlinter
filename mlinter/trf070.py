@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""TRF070: `forward` must not use data-dependent output-shape ops (`.nonzero()`, `.masked_select()`)."""
+"""TRF070: `forward` must not use data-dependent output-shape ops (`.nonzero()`, `.masked_select()`, `.unique()`, `.unique_consecutive()`)."""
 
 import ast
 from pathlib import Path

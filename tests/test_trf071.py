@@ -151,6 +151,29 @@ def test_base_model_returning_causal_lm_output_is_flagged():
     assert "base model" in message
 
 
+def test_base_model_taking_labels_is_not_mistaken_for_head():
+    # A base `<Model>Model` can legitimately take `labels` (e.g. a legacy label-merge path). It does not
+    # subclass GenerationMixin and is not a `For<Task>` class, so it stays the base model and returning the
+    # base output is clean.
+    source = """
+        class AcmeModel(AcmePreTrainedModel):
+            def forward(self, input_ids=None, pixel_values=None, cache=None, labels=None):
+                return MultimodalBaseModelOutputWithPast(last_hidden_state=x)
+    """
+    assert _run(source) == []
+
+
+def test_generation_mixin_head_without_for_name_is_treated_as_head():
+    # A generative head may not follow the `<Model>For<Task>` naming, but it subclasses GenerationMixin, so
+    # it is the head and returning the CausalLM output is clean.
+    source = """
+        class AcmeOmni(AcmePreTrainedModel, GenerationMixin):
+            def forward(self, input_ids=None, pixel_values=None, cache=None, labels=None):
+                return MultimodalCausalLMOutputWithPast(logits=x)
+    """
+    assert _run(source) == []
+
+
 def test_vision_tower_is_out_of_scope():
     source = """
         class AcmeVisionModel(AcmePreTrainedModel):

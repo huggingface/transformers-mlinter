@@ -1273,3 +1273,19 @@ diff = '''
 +            image_outputs=mm_encoder_outputs.get("image"),
          )
 '''
+
+[rules.TRF070]
+description = "forward() must not use data-dependent output-shape ops like .nonzero(), .masked_select(), .unique() or .unique_consecutive()."
+default_enabled = false
+allowlist_models = []
+
+[rules.TRF070.explanation]
+what_it_does = "In modeling_*.py and modular_*.py, flags `.nonzero()`, `.masked_select()`, `.unique()` and `.unique_consecutive()` calls inside any `forward`."
+why_bad = "These ops produce a tensor whose shape depends on tensor values (an unbacked symint). By default dynamo graph-breaks on them; setting `torch._dynamo.config.capture_dynamic_output_shape_ops = True` traces them instead, but the unbacked symint can still force specialization, guards or recompiles downstream, so they are not free. Off by default on both counts: the capture flag makes the break conditional, and the MoE expert-mask `.nonzero()` pattern is still idiomatic and widespread, so this is opt-in for export-critical models."
+diff = '''
+-        # dynamic-length selection -> unbacked symint, even inside a fixed-size loop
+-        tokens = hidden_states.masked_select(mask.unsqueeze(-1)).view(-1, dim)
+-        pooled = tokens.mean(0)
++        # dense, fixed-shape equivalent: no data-dependent output shape
++        pooled = (hidden_states * mask.unsqueeze(-1)).sum(dim=(0, 1)) / mask.sum().clamp(min=1)
+'''

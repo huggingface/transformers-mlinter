@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-08
+
 ### Added
 
 - `TRF069`: `_get_num_multimodal_tokens` must read its `**kwargs` through `self._merge_kwargs`.

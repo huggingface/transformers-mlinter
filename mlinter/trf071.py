@@ -15,6 +15,7 @@
 """TRF071: multimodal models must return the shared Multimodal* output classes."""
 
 import ast
+import re
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -49,10 +50,12 @@ _MODALITY_INPUTS = {
     "mm_encoder_outputs",
 }
 _SEQ2SEQ_ARGS = {"decoder_input_ids"}
-# A forward that takes these is the LM-head class (ForConditionalGeneration), not the base model. An LM head
-# always declares `labels` (loss computation reads it, so it is never swept into **kwargs) or `logits_to_keep`,
-# so a forward exposing neither is treated as the base model.
-_HEAD_ARGS = {"labels", "logits_to_keep"}
+# The LM-head class is a generative head: it subclasses `GenerationMixin`, or (for the standard naming) is a
+# `<Model>For<Task>` class. A base `<Model>Model` matches neither, so even one that takes `labels` (e.g. a
+# legacy label-merge path) stays the base model rather than being mistaken for the head and wrongly required to
+# return the CausalLM output. `For[A-Z0-9]` (not a bare "For") avoids matching names like `Conformer`.
+_GENERATION_MIXIN = "GenerationMixin"
+_HEAD_NAME_RE = re.compile(r"For[A-Z0-9]")
 
 _SHARED_PREFIX = "Multimodal"
 # Generic outputs from modeling_outputs.py. A class whose bases all end here has no shared multimodal ancestor.
@@ -168,7 +171,9 @@ def _check_forward_returns(cls: ast.ClassDef, file_path: Path, classes: dict[str
             params & _TEXT_INPUTS and params & _MODALITY_INPUTS and params & _CACHE_ARGS and not params & _SEQ2SEQ_ARGS
         ):
             continue
-        is_head = bool(params & _HEAD_ARGS)
+        is_head = bool(_HEAD_NAME_RE.search(cls.name)) or any(
+            _base_name(base) == _GENERATION_MIXIN for base in cls.bases
+        )
         expected = _HEAD_OUTPUT if is_head else _BASE_OUTPUT
 
         for ret in _own_returns(stmt):

@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Skip models under `src/transformers/models/deprecated/` in file discovery and `analyze_file`.
+
 ## [0.1.7] - 2026-12-08
 
 ### Added

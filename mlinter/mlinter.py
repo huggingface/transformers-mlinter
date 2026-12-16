@@ -310,6 +310,14 @@ def _rule_id_from_module_name(name: str) -> str | None:
     return name.upper()
 
 
+def _is_deprecated_model_file(path: Path) -> bool:
+    """Match the Transformers archive even when linting a checkout from another directory."""
+    if "deprecated" not in path.absolute().parts:
+        return False
+    archive = str(MODELS_ROOT / "deprecated")
+    return any(parent.match(archive) for parent in path.resolve().parents)
+
+
 def _is_generated_file(path: Path) -> bool:
     """Whether ``path`` is a derived file produced from a ``modular_*.py`` source.
 
@@ -320,6 +328,10 @@ def _is_generated_file(path: Path) -> bool:
     """
     head = read_file_head(path)
     return head is not None and GENERATED_FILE_MARKER in head
+
+
+def _should_skip_file(path: Path) -> bool:
+    return _is_deprecated_model_file(path) or _is_generated_file(path)
 
 
 def resolve_search_paths(paths: list[Path]) -> list[Path] | None:
@@ -338,7 +350,7 @@ def _iter_pattern_matches(directory: Path, patterns: tuple[str, ...]):
 
 
 def iter_modeling_files(selected_paths: set[Path] | None = None, search_paths: list[Path] | None = None):
-    """Yield the files to lint, skipping files generated from a `modular_*.py` source.
+    """Yield the files to lint, skipping deprecated models and generated files.
 
     `selected_paths` short-circuits discovery with an already chosen set (what `--changed-only`
     produces). Otherwise files are discovered under `search_paths` when the caller gave any — any
@@ -348,7 +360,7 @@ def iter_modeling_files(selected_paths: set[Path] | None = None, search_paths: l
     """
     if selected_paths is not None:
         for path in sorted(selected_paths):
-            if path.exists() and not _is_generated_file(path):
+            if path.exists() and not _should_skip_file(path):
                 yield path
         return
 
@@ -362,13 +374,13 @@ def iter_modeling_files(selected_paths: set[Path] | None = None, search_paths: l
             else:
                 candidates.add(search_path)
         for path in sorted(candidates):
-            if not _is_generated_file(path):
+            if not _should_skip_file(path):
                 yield path
         return
 
     for root, patterns in ((MODELS_ROOT, MODELING_PATTERNS), (TESTS_ROOT, TEST_PATTERNS)):
         for path in _iter_pattern_matches(root, patterns):
-            if not _is_generated_file(path):
+            if not _should_skip_file(path):
                 yield path
 
 
@@ -390,6 +402,8 @@ def _is_modeling_candidate(file_path: Path, search_paths: list[Path] | None = No
     candidate is anything under the transformers roots.
     """
     if file_path.suffix != ".py" or not file_path.name.startswith(FILE_PREFIXES):
+        return False
+    if _is_deprecated_model_file(file_path):
         return False
     if search_paths is not None:
         return any(_path_is_within(file_path, search_path) for search_path in search_paths)
@@ -533,6 +547,8 @@ _activate_rule_registry(DEFAULT_RULE_SPECS_PATH)
 
 
 def analyze_file(file_path: Path, text: str, enabled_rules: set[str] | None = None) -> list[Violation]:
+    if _is_deprecated_model_file(file_path):
+        return []
     if enabled_rules is None:
         enabled_rules = DEFAULT_ENABLED_TRF_RULES
 

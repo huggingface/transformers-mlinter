@@ -34,6 +34,9 @@ mlinter --changed-only --base-ref origin/main
 matching files, which keeps a run proportional to the size of the change rather than the size of the
 library.
 
+mlinter skips files under `src/transformers/models/deprecated/` even when you pass them explicitly.
+Moving a model there exempts it from all rules without changing `rules.toml`.
+
 ## Checking a repository outside transformers
 
 Model code shipped on the Hub with `trust_remote_code` lives in a flat repository rather than under

@@ -641,6 +641,7 @@ class _LazyConfigMapping(OrderedDict[str, str]):
                     "src/transformers/models/foo/modeling_foo.py\n"
                     "src/transformers/models/foo/modular_foo.py\n"
                     "src/transformers/models/foo/configuration_foo.py\n"
+                    "src/transformers/models/deprecated/bar/modeling_bar.py\n"
                     "docs/source/en/index.md\n"
                 ),
                 stderr="",
@@ -694,6 +695,24 @@ class _LazyConfigMapping(OrderedDict[str, str]):
                 Path("src/transformers/models/bar/modeling_bar.py"),
             },
         )
+
+    def test_deprecated_models_are_skipped(self):
+        source = "class FooModel(PreTrainedModel):\n    base_model_prefix = ''\n"
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            root = Path(tmp_dir) / "src/transformers/models"
+            archived = root / "deprecated/foo/modeling_foo.py"
+            active = root / "foo/modeling_foo.py"
+            standalone = Path(tmp_dir) / "deprecated/modeling_foo.py"
+            for path in (archived, active, standalone):
+                path.parent.mkdir(parents=True)
+                path.write_text(source, encoding="utf-8")
+
+            with patch.object(mlinter, "MODELS_ROOT", root):
+                self.assertEqual(list(mlinter.iter_modeling_files()), [active])
+            self.assertEqual(list(mlinter.iter_modeling_files({archived, active})), [active])
+            self.assertEqual(list(mlinter.iter_modeling_files(search_paths=[archived, standalone])), [standalone])
+            self.assertEqual(mlinter.analyze_file(archived, source, {mlinter.TRF002}), [])
+            self.assertEqual(len(mlinter.analyze_file(active, source, {mlinter.TRF002})), 1)
 
     # --- Generated-file skipping ---
 

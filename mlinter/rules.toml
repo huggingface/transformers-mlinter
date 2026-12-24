@@ -1308,3 +1308,22 @@ diff = '''
          super().__init__(config)
          self.model = AcmeModel(config)
 '''
+
+[rules.TRF073]
+description = "A module that `device_map` can split must not combine tensors from different children without moving them to one device."
+default_enabled = true
+allowlist_models = []
+cutoff_date = "2026-12-24"
+
+[rules.TRF073.explanation]
+what_it_does = "In modeling_*.py, for every module that no `_no_split_modules` entry of the file covers, follows which child produced each value in `forward`. Flags additions, products, `torch.cat`, `torch.stack` and `torch.where` that combine outputs of different children, a child's output with the module's own parameter, or a child's output with the module input (a residual). A value moved with `.to(...)` is accepted. Values the rule cannot trace are ignored, so it can miss cases, and models without a `_no_split_modules` list are skipped."
+why_bad = "`device_map=\"auto\"` places each child of a splittable module separately, and accelerate moves a module's inputs to its device but not its outputs back. When two children land on different GPUs, combining their outputs raises `Expected all tensors to be on the same device`. It only shows on a multi-GPU machine and only for some split points, so it usually reaches users before CI."
+diff = '''
+ class AcmePreTrainedModel(PreTrainedModel):
+-    _no_split_modules = ["AcmeDecoderLayer"]
++    _no_split_modules = ["AcmeDecoderLayer", "AcmeEmbeddings"]
+
+ class AcmeEmbeddings(nn.Module):
+     def forward(self, input_ids, position_ids):
+         return self.word_embeddings(input_ids) + self.position_embeddings(position_ids)
+'''

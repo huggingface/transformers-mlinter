@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `TRF073`: a module that `device_map` can split must not combine tensors from different children without moving
+  them to one device; grandfathered by cutoff, enforced for new models.
+
 ## [0.1.7] - 2026-12-08
 
 ### Added
